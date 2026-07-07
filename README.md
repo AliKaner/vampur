@@ -1,4 +1,5 @@
 # VAMPUR
+<img width="946" height="524" alt="image" src="https://github.com/user-attachments/assets/8604295b-12f2-444b-abfe-bee78303f73c" />
 
 *CHANGE: A Homeless Survival Experience*'ın vampir temalı yeniden yorumu — 2D yan görünümlü hayatta kalma oyunu. Tasarım detayları için [TASARIM.md](TASARIM.md).
 
