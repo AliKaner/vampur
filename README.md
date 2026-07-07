@@ -2,7 +2,11 @@
 
 *CHANGE: A Homeless Survival Experience*'ın vampir temalı yeniden yorumu — 2D yan görünümlü hayatta kalma oyunu. Tasarım detayları için [TASARIM.md](TASARIM.md).
 
-## Çalıştırma
+## 🧛 Hemen Oyna
+
+**https://alikaner.github.io/vampur/** — tarayıcıda, kurulumsuz.
+
+## Yerelde Çalıştırma
 
 `index.html` dosyasını tarayıcıda aç — hepsi bu. Sunucu/kurulum gerekmez.
 
