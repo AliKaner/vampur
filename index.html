@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAMPUR — demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a12;
+    color: #d8d0e0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  #wrap { position: relative; width: 960px; height: 540px; }
+  canvas#game {
+    display: block;
+    width: 960px; height: 540px;
+    background: #0a0a1e;
+    border: 2px solid #2a2440;
+    border-radius: 4px;
+  }
+
+  /* --- HUD --- */
+  #hud {
+    position: absolute; top: 8px; left: 10px; right: 10px;
+    display: flex; align-items: flex-start; gap: 14px;
+    pointer-events: none; user-select: none;
+    font-size: 12px;
+  }
+  .bars { display: flex; flex-direction: column; gap: 3px; width: 210px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; }
+  .bar-label { width: 52px; text-align: right; color: #a89cc0; font-size: 10px; letter-spacing: 0.5px; }
+  .bar {
+    position: relative; flex: 1; height: 10px;
+    background: rgba(10,8,20,0.75);
+    border: 1px solid rgba(120,100,160,0.35);
+    border-radius: 3px; overflow: hidden;
+  }
+  .bar .fill { height: 100%; transition: width 0.2s; }
+  #bar-kan { background: linear-gradient(90deg, #7a1020, #c82838); }
+  #bar-can { background: linear-gradient(90deg, #1e5a30, #38a858); }
+  #bar-kontrol { background: linear-gradient(90deg, #8a6a18, #e8c66a); }
+  #bar-suphe { background: linear-gradient(90deg, #4a2a6a, #9a4ae8); }
+  #frenzy-mark {
+    position: absolute; top: -2px; bottom: -2px; width: 2px;
+    background: #ff4a3a; box-shadow: 0 0 4px #ff4a3a;
+  }
+  .stats {
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(10,8,20,0.75);
+    border: 1px solid rgba(120,100,160,0.35);
+    border-radius: 4px; padding: 5px 12px;
+  }
+  .stats b { color: #e8c66a; font-weight: 600; }
+  .hud-btns { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+  .hud-btns button {
+    background: rgba(30,22,50,0.9); color: #c8bce0;
+    border: 1px solid rgba(140,110,190,0.4); border-radius: 4px;
+    padding: 5px 10px; font-size: 11px; cursor: pointer;
+  }
+  .hud-btns button:hover { background: rgba(60,40,95,0.9); color: #fff; }
+
+  /* --- alt yazılar --- */
+  #prompt {
+    display: none;
+    position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+    background: rgba(12,10,24,0.9); border: 1px solid rgba(200,170,255,0.4);
+    border-radius: 6px; padding: 7px 16px; font-size: 14px; color: #e8e0f8;
+    pointer-events: none; white-space: nowrap;
+  }
+  #toast {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,12,30,0.92); border: 1px solid rgba(232,198,106,0.4);
+    border-radius: 6px; padding: 8px 18px; font-size: 13px; color: #e8d8b0;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    max-width: 85%; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+  #banner {
+    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+    font-size: 20px; font-weight: 700; letter-spacing: 2px;
+    padding: 6px 22px; border-radius: 6px; pointer-events: none;
+    display: none;
+  }
+  #banner.show { display: block; }
+  #banner.warn { color: #ffb050; background: rgba(60,30,5,0.75); border: 1px solid #ffb050; }
+  #banner.danger { color: #ff5a3a; background: rgba(60,8,5,0.8); border: 1px solid #ff5a3a; animation: pulse 0.8s infinite; }
+  @keyframes pulse { 50% { opacity: 0.65; } }
+
+  /* --- olay kartı --- */
+  #card {
+    display: none;
+    position: absolute; inset: 0;
+    background: rgba(5,4,12,0.72);
+    align-items: center; justify-content: center;
+    z-index: 10;
+  }
+  #card-box {
+    width: 480px; max-height: 470px; overflow-y: auto;
+    background: #171226; border: 1px solid #6a4a9a;
+    border-radius: 8px; padding: 20px 22px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+  }
+  #card-title { font-size: 19px; color: #e8c66a; margin-bottom: 8px; letter-spacing: 1px; }
+  #card-text { font-size: 13px; color: #c8bcd8; line-height: 1.55; margin-bottom: 14px; white-space: pre-wrap; }
+  #card-choices { display: flex; flex-direction: column; gap: 7px; }
+  .choice {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    background: #221a38; color: #e0d8f0;
+    border: 1px solid #4a3a6a; border-radius: 6px;
+    padding: 9px 13px; cursor: pointer; text-align: left;
+    font-family: inherit; font-size: 13px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .choice:hover:not(:disabled) { background: #34285a; border-color: #8a6ac8; }
+  .choice:disabled { opacity: 0.42; cursor: not-allowed; }
+  .c-label { font-weight: 600; }
+  .c-sub { font-size: 11px; color: #9a8cb8; }
+
+  /* --- tam ekran overlay --- */
+  #overlay {
+    display: none;
+    position: absolute; inset: 0;
+    background: rgba(6,4,14,0.93);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 18px;
+    z-index: 20; text-align: center;
+  }
+  #overlay-title {
+    font-size: 44px; letter-spacing: 10px; color: #c82838;
+    text-shadow: 0 0 24px rgba(200,40,56,0.6);
+    font-weight: 800;
+  }
+  #overlay-text { font-size: 14px; color: #b8acd0; line-height: 1.7; white-space: pre-wrap; max-width: 620px; }
+  #overlay-btn {
+    background: #3a1220; color: #f0d8dc;
+    border: 1px solid #c82838; border-radius: 6px;
+    padding: 12px 42px; font-size: 17px; letter-spacing: 2px;
+    cursor: pointer; font-family: inherit;
+  }
+  #overlay-btn:hover { background: #5a1a30; }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="hud">
+      <div class="bars">
+        <div class="bar-row"><span class="bar-label">KAN</span><div class="bar"><div class="fill" id="bar-kan"></div><div id="frenzy-mark"></div></div></div>
+        <div class="bar-row"><span class="bar-label">CAN</span><div class="bar"><div class="fill" id="bar-can"></div></div></div>
+        <div class="bar-row"><span class="bar-label">KONTROL</span><div class="bar"><div class="fill" id="bar-kontrol"></div></div></div>
+        <div class="bar-row"><span class="bar-label">ŞÜPHE</span><div class="bar"><div class="fill" id="bar-suphe"></div></div></div>
+      </div>
+      <div class="stats">
+        <span id="stat-faz">🌙</span>
+        <span>Gün <b id="stat-gun">1</b></span>
+        <span><b id="stat-saat">20:00</b></span>
+        <span>💰 <b id="stat-para">25</b></span>
+        <span>★ <b id="stat-puan">0</b></span>
+      </div>
+      <div class="hud-btns">
+        <button id="btn-envanter">Envanter (I)</button>
+        <button id="btn-perkler">Perkler (P)</button>
+        <button id="btn-ozet">Özet (O)</button>
+      </div>
+    </div>
+
+    <div id="banner"></div>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+
+    <div id="card">
+      <div id="card-box">
+        <div id="card-title"></div>
+        <div id="card-text"></div>
+        <div id="card-choices"></div>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <div id="overlay-title"></div>
+      <div id="overlay-text"></div>
+      <button id="overlay-btn"></button>
+    </div>
+  </div>
+
+  <!-- çekirdek -->
+  <script src="js/core/Util.js"></script>
+  <script src="js/core/GameState.js"></script>
+  <script src="js/core/Economy.js"></script>
+  <script src="js/core/Input.js"></script>
+  <script src="js/audio/AudioManager.js"></script>
+  <!-- perkler (her perk ayrı dosya) -->
+  <script src="js/perks/Perk.js"></script>
+  <script src="js/perks/YavasKan.js"></script>
+  <script src="js/perks/DerinUyku.js"></script>
+  <script src="js/perks/GolgeAdimi.js"></script>
+  <script src="js/perks/KalinDeri.js"></script>
+  <script src="js/perks/HayvanDili.js"></script>
+  <script src="js/perks/Karizma.js"></script>
+  <script src="js/perks/Hipnoz.js"></script>
+  <script src="js/perks/Sogukkanli.js"></script>
+  <script src="js/perks/DemirMide.js"></script>
+  <script src="js/perks/GunduzYuruyen.js"></script>
+  <script src="js/perks/PerkManager.js"></script>
+  <!-- eşyalar -->
+  <script src="js/items/Items.js"></script>
+  <!-- evler (her tip ayrı dosya) -->
+  <script src="js/houses/House.js"></script>
+  <script src="js/houses/Ev.js"></script>
+  <script src="js/houses/Han.js"></script>
+  <script src="js/houses/Kilise.js"></script>
+  <script src="js/houses/Kripta.js"></script>
+  <script src="js/houses/TerkedilmisBina.js"></script>
+  <script src="js/houses/Pazar.js"></script>
+  <script src="js/houses/Kanalizasyon.js"></script>
+  <script src="js/houses/AvciLocasi.js"></script>
+  <script src="js/houses/HouseManager.js"></script>
+  <!-- dünya -->
+  <script src="js/world/NPC.js"></script>
+  <script src="js/world/Hunter.js"></script>
+  <script src="js/world/World.js"></script>
+  <!-- oyuncu -->
+  <script src="js/player/Player.js"></script>
+  <script src="js/player/PlayerController.js"></script>
+  <!-- arayüz + yönetici -->
+  <script src="js/ui/UI.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
